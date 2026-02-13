@@ -1,0 +1,4 @@
+Generic single-database configuration for Alembic. Migrations are generated and run from the api directory with:
+
+  alembic revision --autogenerate -m "description"
+  alembic upgrade head
