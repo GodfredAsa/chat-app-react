@@ -1,0 +1,45 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_redoc_html
+from fastapi import WebSocket
+
+from app.config import settings
+from app.routers import auth, users, conversations, messages
+from app.websocket.chat import websocket_chat_endpoint
+
+app = FastAPI(
+    title="Chat App API",
+    description="REST + WebSocket API for the chat application.",
+    version="1.0.0",
+    openapi_url="/openapi.json",
+    docs_url="/docs",
+    redoc_url=None,  # We serve ReDoc via custom route below
+)
+
+
+@app.get("/redoc", include_in_schema=False)
+async def redoc_html():
+    """Serve ReDoc using jsDelivr CDN (often more reliable than default)."""
+    return get_redoc_html(
+        openapi_url=app.openapi_url,
+        title=app.title + " - ReDoc",
+        redoc_js_url="https://cdn.jsdelivr.net/npm/redoc@next/bundles/redoc.standalone.js",
+        redoc_favicon_url="https://fastapi.tiangolo.com/img/favicon.png",
+    )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(conversations.router)
+app.include_router(messages.router)
+
+@app.websocket("/ws/conversations/{conversation_id}")
+async def ws_conversation(websocket: WebSocket, conversation_id: int):
+    await websocket_chat_endpoint(websocket, conversation_id)
