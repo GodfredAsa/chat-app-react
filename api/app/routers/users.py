@@ -78,16 +78,20 @@ def send_message_to_user(
         db.flush()
         conv_id = conv.id
     content = (body.content or "").strip()
-    if not content:
+    image_url = (body.image_url or "").strip() or None
+    if image_url and len(image_url) > 2048:
+        image_url = None
+    if not content and not image_url:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Message content is required",
+            detail="Message content or image is required",
         )
-    content = content[:4096]
+    content = (content or " ")[:4096]
     message = Message(
         conversation_id=conv_id,
         sender_id=current_user.id,
         content=content,
+        image_url=image_url,
     )
     db.add(message)
     db.commit()
@@ -99,4 +103,5 @@ def send_message_to_user(
         content=message.content,
         created_at=message.created_at,
         sender=current_user,
+        image_url=message.image_url,
     )

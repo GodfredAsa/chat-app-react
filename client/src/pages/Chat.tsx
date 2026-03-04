@@ -44,17 +44,18 @@ export function Chat() {
   const { send } = useWebSocket(conversationId, token, mergeMessage)
 
   const handleSend = useCallback(
-    (content: string) => {
-      send(content)
+    (content: string, imageUrl?: string | null) => {
+      send(content.trim() || " ", imageUrl)
       setMessages((prev) => [
         ...prev,
         {
           id: -Date.now(),
           conversation_id: conversationId!,
           sender_id: user!.id,
-          content,
+          content: content.trim() || " ",
           created_at: new Date().toISOString(),
           sender: user ?? undefined,
+          image_url: imageUrl ?? undefined,
         },
       ])
     },
@@ -89,7 +90,11 @@ export function Chat() {
           onAttachmentClick={() => setAttachmentOpen(true)}
         />
       </div>
-      <AttachmentSheet open={attachmentOpen} onOpenChange={setAttachmentOpen} />
+      <AttachmentSheet
+        open={attachmentOpen}
+        onOpenChange={setAttachmentOpen}
+        onImageSent={handleSend}
+      />
     </>
   )
 }

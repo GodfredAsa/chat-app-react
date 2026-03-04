@@ -14,6 +14,7 @@ class Message(Base):
     )
     sender_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     content = Column(String(4096), nullable=False)
+    image_url = Column(String(2048), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     conversation = relationship("Conversation", back_populates="messages")

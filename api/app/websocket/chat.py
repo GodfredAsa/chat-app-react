@@ -101,19 +101,29 @@ async def websocket_chat_endpoint(websocket: WebSocket, conversation_id: int) ->
                 except json.JSONDecodeError:
                     await websocket.send_json({"type": "error", "detail": "Invalid JSON"})
                     continue
-                if msg.get("type") != "message" or "content" not in msg:
-                    await websocket.send_json({"type": "error", "detail": "Expected { type: 'message', content: string }"})
+                if msg.get("type") != "message":
+                    await websocket.send_json({"type": "error", "detail": "Expected { type: 'message', content?: string, image_url?: string }"})
                     continue
-                content = msg["content"]
-                if not isinstance(content, str) or not content.strip():
-                    await websocket.send_json({"type": "error", "detail": "Content required"})
+                if "content" not in msg and "image_url" not in msg:
+                    await websocket.send_json({"type": "error", "detail": "content or image_url required"})
                     continue
+                content = msg.get("content")
+                if not isinstance(content, str):
+                    content = ""
                 content = content.strip()[:4096]
-                # Persist
+                image_url = msg.get("image_url")
+                if not content and not (image_url if isinstance(image_url, str) else ""):
+                    await websocket.send_json({"type": "error", "detail": "content or image_url required"})
+                    continue
+                if not content:
+                    content = " "
+                if image_url is not None and (not isinstance(image_url, str) or len(image_url) > 2048):
+                    image_url = None
                 message = Message(
                     conversation_id=conversation_id,
                     sender_id=user.id,
                     content=content,
+                    image_url=image_url or None,
                 )
                 db.add(message)
                 db.commit()
@@ -130,6 +140,7 @@ async def websocket_chat_endpoint(websocket: WebSocket, conversation_id: int) ->
                         "content": message.content,
                         "created_at": message.created_at.isoformat(),
                         "sender": UserResponse.model_validate(user).model_dump(),
+                        "image_url": message.image_url,
                     },
                 }
                 await manager.broadcast_in_room(conversation_id, response_payload, exclude_user_id=None)

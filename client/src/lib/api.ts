@@ -11,6 +11,7 @@ export const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token
   if (token) config.headers.Authorization = `Bearer ${token}`
+  if (config.data instanceof FormData) delete config.headers["Content-Type"]
   return config
 })
 
@@ -26,4 +27,19 @@ export function getWsUrl(path: string, token: string): string {
   const base = API_BASE.replace(/^https?/, (s) => (s === "https" ? "wss" : "ws"))
   const sep = path.startsWith("/") ? "" : "/"
   return `${base}${sep}${path}${path.includes("?") ? "&" : "?"}token=${encodeURIComponent(token)}`
+}
+
+export function getImageUrl(path: string | null | undefined): string {
+  if (!path) return ""
+  if (path.startsWith("http")) return path
+  const base = API_BASE.replace(/\/$/, "")
+  return path.startsWith("/") ? `${base}${path}` : `${base}/${path}`
+}
+
+export async function uploadImage(file: File): Promise<string> {
+  const formData = new FormData()
+  formData.append("file", file)
+  if (!useAuthStore.getState().token) throw new Error("Not authenticated")
+  const { data } = await api.post<{ url: string }>("/upload", formData)
+  return data.url
 }
