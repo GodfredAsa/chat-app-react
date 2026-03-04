@@ -81,7 +81,7 @@ export function Chat() {
 
   return (
     <>
-      <div className="flex h-full flex-col bg-background">
+      <div className="flex h-full flex-col bg-background/80">
         <ChatHeader otherParticipant={otherParticipant} />
         <MessageList messages={messages} isLoading={isLoading} />
         <MessageInput

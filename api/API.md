@@ -329,7 +329,7 @@ From the project root (or from `api/`):
 
 ```bash
 cd api
-python3 -m venv .venv
+python3 -m venv venv
 source .venv/bin/activate   # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 alembic upgrade head

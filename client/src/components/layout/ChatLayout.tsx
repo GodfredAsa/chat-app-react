@@ -4,6 +4,8 @@ import { useConversations } from "@/hooks/useConversations"
 import { ConversationList } from "@/components/chat/ConversationList"
 import { NewChatDialog } from "@/components/chat/NewChatDialog"
 
+import bgcUrl from "@/assets/bgc.jpg"
+
 export function ChatLayout() {
   const [searchQuery, setSearchQuery] = useState("")
   const [addChatOpen, setAddChatOpen] = useState(false)
@@ -13,11 +15,19 @@ export function ChatLayout() {
 
   return (
     <>
-      <div className="flex h-screen w-full overflow-hidden">
+      <div
+        className="flex h-screen w-full overflow-hidden"
+        style={{
+          backgroundImage: `url(${bgcUrl})`,
+          backgroundRepeat: "repeat",
+          backgroundSize: "auto",
+          backgroundColor: "#fff",
+        }}
+      >
         {/* Conversation list: always visible on desktop; on small screens hidden when a conversation is open */}
         <aside
           className={`
-            flex w-full flex-col border-r bg-background md:w-[380px] md:shrink-0
+            flex w-full flex-col border-r bg-background/80 md:w-[380px] md:shrink-0
             ${id ? "hidden md:flex" : "flex"}
           `}
         >
@@ -30,7 +40,7 @@ export function ChatLayout() {
           />
         </aside>
         {/* Conversation detail or empty state */}
-        <main className="flex min-w-0 flex-1 flex-col bg-muted/30">
+        <main className="flex min-w-0 flex-1 flex-col bg-background/80">
           <Outlet />
         </main>
       </div>
