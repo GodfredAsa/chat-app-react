@@ -18,4 +18,5 @@ export interface Message {
   content: string
   created_at: string
   sender?: User
+  image_url?: string | null
 }

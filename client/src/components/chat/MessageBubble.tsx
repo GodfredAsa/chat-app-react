@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils"
+import { getImageUrl } from "@/lib/api"
 import type { Message } from "@/types"
 import { useAuthStore } from "@/stores/auth"
 
@@ -29,7 +30,25 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             : "border bg-card text-card-foreground rounded-bl-md"
         )}
       >
-        <p className="whitespace-pre-wrap break-words text-sm">{message.content}</p>
+        {message.image_url ? (
+          <a
+            href={getImageUrl(message.image_url)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block overflow-hidden rounded-lg"
+          >
+            <img
+              src={getImageUrl(message.image_url)}
+              alt=""
+              className="max-h-64 max-w-full rounded-lg object-contain"
+            />
+          </a>
+        ) : null}
+        {message.content.trim() !== "" && message.content.trim() !== " " ? (
+          <p className={cn("whitespace-pre-wrap break-words text-sm", message.image_url && "mt-2")}>
+            {message.content}
+          </p>
+        ) : null}
         <p
           className={cn(
             "mt-1 text-xs",

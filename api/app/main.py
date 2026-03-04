@@ -1,11 +1,17 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_redoc_html
+from fastapi.staticfiles import StaticFiles
 from fastapi import WebSocket
 
 from app.config import settings
-from app.routers import auth, users, conversations, messages
+from app.routers import auth, users, conversations, messages, upload
 from app.websocket.chat import websocket_chat_endpoint
+
+IMAGES_DIR = Path(__file__).resolve().parent.parent / "images"
+IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(
     title="Chat App API",
@@ -39,6 +45,9 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(conversations.router)
 app.include_router(messages.router)
+app.include_router(upload.router)
+app.mount("/images", StaticFiles(directory=str(IMAGES_DIR)), name="images")
+
 
 @app.websocket("/ws/conversations/{conversation_id}")
 async def ws_conversation(websocket: WebSocket, conversation_id: int):

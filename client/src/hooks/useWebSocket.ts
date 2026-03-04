@@ -11,6 +11,7 @@ interface WsMessagePayload {
     content: string
     created_at: string
     sender?: { id: number; username: string; email: string; created_at: string }
+    image_url?: string | null
   }
 }
 
@@ -41,6 +42,7 @@ export function useWebSocket(
             content: m.content,
             created_at: m.created_at,
             sender: m.sender,
+            image_url: m.image_url ?? undefined,
           })
         }
       } catch {
@@ -55,9 +57,14 @@ export function useWebSocket(
   }, [conversationId, token])
 
   const send = useCallback(
-    (content: string) => {
+    (content: string, imageUrl?: string | null) => {
       if (wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: "message", content }))
+        const payload: { type: string; content: string; image_url?: string } = {
+          type: "message",
+          content: content.trim() || " ",
+        }
+        if (imageUrl?.trim()) payload.image_url = imageUrl.trim()
+        wsRef.current.send(JSON.stringify(payload))
       }
     },
     []
