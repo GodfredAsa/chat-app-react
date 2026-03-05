@@ -1,5 +1,45 @@
+<!-- IMAGES  -->
 *.jpg
 *.jpeg
-*.jif
+*.gif
 *.webp
 image/*
+
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.tiff
+*.svg
+*.webp
+*.heic
+*.ico
+
+<!-- AUDIOS -->
+*.mp3
+*.wav
+*.aac
+*.flac
+*.ogg
+*.m4a
+*.wma
+*.aiff
+*.alac
+*.amr
+*.mid
+*.midi
+
+<!-- VIDEOS  -->
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.wmv
+*.flv
+*.webm
+*.mpeg
+*.mpg
+*.3gp
+*.m4v
+*.ts

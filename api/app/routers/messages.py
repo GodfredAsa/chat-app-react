@@ -52,6 +52,7 @@ def list_messages(
             created_at=m.created_at,
             sender=m.sender,
             image_url=m.image_url,
+            audio_url=m.audio_url,
         )
         for m in messages
     ]

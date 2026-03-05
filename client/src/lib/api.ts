@@ -43,3 +43,19 @@ export async function uploadImage(file: File): Promise<string> {
   const { data } = await api.post<{ url: string }>("/upload", formData)
   return data.url
 }
+
+export function getAudioUrl(path: string | null | undefined): string {
+  return getImageUrl(path)
+}
+
+export async function markConversationRead(conversationId: number): Promise<void> {
+  await api.post(`/conversations/${conversationId}/read`)
+}
+
+export async function uploadAudio(file: File): Promise<string> {
+  const formData = new FormData()
+  formData.append("file", file)
+  if (!useAuthStore.getState().token) throw new Error("Not authenticated")
+  const { data } = await api.post<{ url: string }>("/upload/audio", formData)
+  return data.url
+}

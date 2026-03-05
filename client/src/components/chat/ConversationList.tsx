@@ -85,14 +85,28 @@ export function ConversationList({
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-foreground">{name}</p>
+                      <p className="truncate font-semibold text-foreground">
+                        {name}
+                      </p>
                       <p className="truncate text-sm text-muted-foreground">
-                        Tap to open
+                        {(conv.unread_count ?? 0) > 0
+                          ? `${conv.unread_count} unread`
+                          : "Tap to open"}
                       </p>
                     </div>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {formatTime(conv.created_at)}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {(conv.unread_count ?? 0) > 0 && (
+                        <span
+                          className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground"
+                          aria-label={`${conv.unread_count} unread`}
+                        >
+                          {conv.unread_count! > 99 ? "99+" : conv.unread_count}
+                        </span>
+                      )}
+                      <span className="text-xs text-muted-foreground">
+                        {formatTime(conv.created_at)}
+                      </span>
+                    </div>
                   </Link>
                 </li>
               )

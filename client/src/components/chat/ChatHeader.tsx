@@ -12,9 +12,11 @@ import type { User } from "@/types"
 
 interface ChatHeaderProps {
   otherParticipant: User
+  onCallClick?: () => void
+  callDisabled?: boolean
 }
 
-export function ChatHeader({ otherParticipant }: ChatHeaderProps) {
+export function ChatHeader({ otherParticipant, onCallClick, callDisabled }: ChatHeaderProps) {
   const name = otherParticipant.username
   const initials = name.slice(0, 2).toUpperCase()
 
@@ -33,7 +35,14 @@ export function ChatHeader({ otherParticipant }: ChatHeaderProps) {
         <p className="truncate font-semibold">{name}</p>
         <p className="text-xs text-primary">Online</p>
       </div>
-      <Button variant="ghost" size="icon" className="shrink-0" aria-label="Call">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="shrink-0"
+        aria-label="Call"
+        onClick={onCallClick}
+        disabled={callDisabled}
+      >
         <Phone className="h-5 w-5" />
       </Button>
       <Button variant="ghost" size="icon" className="shrink-0" aria-label="Video call">

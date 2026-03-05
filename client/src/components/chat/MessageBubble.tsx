@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils"
-import { getImageUrl } from "@/lib/api"
+import { getImageUrl, getAudioUrl } from "@/lib/api"
 import type { Message } from "@/types"
 import { useAuthStore } from "@/stores/auth"
 
@@ -44,8 +44,18 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             />
           </a>
         ) : null}
+        {message.audio_url ? (
+          <div className={cn("mt-1", (message.image_url || message.content.trim()) && "mt-2")}>
+            <audio
+              controls
+              src={getAudioUrl(message.audio_url)}
+              className="h-10 max-w-full"
+              preload="metadata"
+            />
+          </div>
+        ) : null}
         {message.content.trim() !== "" && message.content.trim() !== " " ? (
-          <p className={cn("whitespace-pre-wrap break-words text-sm", message.image_url && "mt-2")}>
+          <p className={cn("whitespace-pre-wrap break-words text-sm", (message.image_url || message.audio_url) && "mt-2")}>
             {message.content}
           </p>
         ) : null}

@@ -1,8 +1,11 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
-from app.models import User, Conversation, ConversationParticipant
+from app.models import User, Conversation, ConversationParticipant, Message
 from app.schemas.conversation import (
     ConversationCreate,
     ConversationResponse,
@@ -25,18 +28,35 @@ def _user_in_conversation(db: Session, user_id: int, conversation_id: int) -> bo
     )
 
 
+def _unread_count(
+    db: Session, conversation_id: int, user_id: int, last_read_at
+) -> int:
+    """Count messages in conversation from others after last_read_at."""
+    q = (
+        db.query(func.count(Message.id))
+        .filter(
+            Message.conversation_id == conversation_id,
+            Message.sender_id != user_id,
+        )
+    )
+    if last_read_at is not None:
+        q = q.filter(Message.created_at > last_read_at)
+    return q.scalar() or 0
+
+
 @router.get("", response_model=list[ConversationWithParticipants])
 def list_conversations(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """List all conversations the current user is part of."""
+    """List all conversations the current user is part of, with unread_count."""
     participants = (
         db.query(ConversationParticipant)
         .filter(ConversationParticipant.user_id == current_user.id)
         .all()
     )
-    conv_ids = [p.conversation_id for p in participants]
+    part_by_conv = {p.conversation_id: p for p in participants}
+    conv_ids = list(part_by_conv.keys())
     conversations = (
         db.query(Conversation)
         .filter(Conversation.id.in_(conv_ids))
@@ -47,11 +67,14 @@ def list_conversations(
     result = []
     for c in conversations:
         participants_list = [p.user for p in c.participants]
+        part = part_by_conv.get(c.id)
+        unread = _unread_count(db, c.id, current_user.id, part.last_read_at if part else None)
         result.append(
             ConversationWithParticipants(
                 id=c.id,
                 created_at=c.created_at,
                 participants=participants_list,
+                unread_count=unread,
             )
         )
     return result
@@ -95,7 +118,31 @@ def create_conversation(
         id=conv.id,
         created_at=conv.created_at,
         participants=participants_list,
+        unread_count=0,
     )
+
+
+@router.post("/{conversation_id}/read", status_code=status.HTTP_204_NO_CONTENT)
+def mark_conversation_read(
+    conversation_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mark the conversation as read for the current user (updates last_read_at)."""
+    if not _user_in_conversation(db, current_user.id, conversation_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+    part = (
+        db.query(ConversationParticipant)
+        .filter(
+            ConversationParticipant.conversation_id == conversation_id,
+            ConversationParticipant.user_id == current_user.id,
+        )
+        .first()
+    )
+    if part:
+        part.last_read_at = datetime.utcnow()
+        db.commit()
+    return None
 
 
 @router.get("/{conversation_id}", response_model=ConversationWithParticipants)
@@ -115,8 +162,20 @@ def get_conversation(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
     if not _user_in_conversation(db, current_user.id, conversation_id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+    part = (
+        db.query(ConversationParticipant)
+        .filter(
+            ConversationParticipant.conversation_id == conversation_id,
+            ConversationParticipant.user_id == current_user.id,
+        )
+        .first()
+    )
+    unread = _unread_count(
+        db, conversation_id, current_user.id, part.last_read_at if part else None
+    )
     return ConversationWithParticipants(
         id=conv.id,
         created_at=conv.created_at,
         participants=[p.user for p in conv.participants],
+        unread_count=unread,
     )

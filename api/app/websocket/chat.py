@@ -54,6 +54,15 @@ class ConnectionManager:
                 (uid, ws) for uid, ws in self.rooms[conversation_id] if (uid, ws) != (u, w)
             ]
 
+    async def send_to_others_in_room(
+        self,
+        conversation_id: int,
+        from_user_id: int,
+        payload: dict[str, Any],
+    ) -> None:
+        """Send payload to every participant in the room except from_user_id (e.g. for call signaling)."""
+        await self.broadcast_in_room(conversation_id, payload, exclude_user_id=from_user_id)
+
 
 manager = ConnectionManager()
 
@@ -101,34 +110,50 @@ async def websocket_chat_endpoint(websocket: WebSocket, conversation_id: int) ->
                 except json.JSONDecodeError:
                     await websocket.send_json({"type": "error", "detail": "Invalid JSON"})
                     continue
-                if msg.get("type") != "message":
-                    await websocket.send_json({"type": "error", "detail": "Expected { type: 'message', content?: string, image_url?: string }"})
+                # Call signaling: forward to other participant(s) only; include conversation_id for client
+                if msg.get("type") == "call":
+                    call_payload = {
+                        "type": "call",
+                        "conversation_id": conversation_id,
+                        "from_user_id": user.id,
+                        "call": msg.get("call"),  # "offer" | "answer" | "ice" | "hangup"
+                        "sdp": msg.get("sdp"),
+                        "sdp_type": msg.get("sdp_type"),
+                        "candidate": msg.get("candidate"),
+                    }
+                    await manager.send_to_others_in_room(conversation_id, user.id, call_payload)
                     continue
-                if "content" not in msg and "image_url" not in msg:
-                    await websocket.send_json({"type": "error", "detail": "content or image_url required"})
+                if msg.get("type") != "message":
+                    await websocket.send_json({"type": "error", "detail": "Expected { type: 'message', ... } or { type: 'call', ... }"})
+                    continue
+                if "content" not in msg and "image_url" not in msg and "audio_url" not in msg:
+                    await websocket.send_json({"type": "error", "detail": "content, image_url or audio_url required"})
                     continue
                 content = msg.get("content")
                 if not isinstance(content, str):
                     content = ""
                 content = content.strip()[:4096]
                 image_url = msg.get("image_url")
-                if not content and not (image_url if isinstance(image_url, str) else ""):
-                    await websocket.send_json({"type": "error", "detail": "content or image_url required"})
+                audio_url = msg.get("audio_url")
+                if not content and not (image_url if isinstance(image_url, str) else "") and not (audio_url if isinstance(audio_url, str) else ""):
+                    await websocket.send_json({"type": "error", "detail": "content, image_url or audio_url required"})
                     continue
                 if not content:
                     content = " "
                 if image_url is not None and (not isinstance(image_url, str) or len(image_url) > 2048):
                     image_url = None
+                if audio_url is not None and (not isinstance(audio_url, str) or len(audio_url) > 2048):
+                    audio_url = None
                 message = Message(
                     conversation_id=conversation_id,
                     sender_id=user.id,
                     content=content,
                     image_url=image_url or None,
+                    audio_url=audio_url or None,
                 )
                 db.add(message)
                 db.commit()
                 db.refresh(message)
-                # Broadcast to room (including sender so their client can confirm)
                 from app.schemas.message import MessageResponse
                 from app.schemas.user import UserResponse
                 response_payload = {
@@ -141,6 +166,7 @@ async def websocket_chat_endpoint(websocket: WebSocket, conversation_id: int) ->
                         "created_at": message.created_at.isoformat(),
                         "sender": UserResponse.model_validate(user).model_dump(),
                         "image_url": message.image_url,
+                        "audio_url": message.audio_url,
                     },
                 }
                 await manager.broadcast_in_room(conversation_id, response_payload, exclude_user_id=None)

@@ -18,3 +18,4 @@ class ConversationResponse(BaseModel):
 
 class ConversationWithParticipants(ConversationResponse):
     participants: list[UserResponse]
+    unread_count: int = 0

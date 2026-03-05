@@ -33,6 +33,7 @@ class ConversationParticipant(Base):
     conversation_id = Column(
         Integer, ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False
     )
+    last_read_at = Column(DateTime, nullable=True)
 
     user = relationship("User", back_populates="participant_in")
     conversation = relationship("Conversation", back_populates="participants")

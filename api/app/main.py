@@ -11,7 +11,9 @@ from app.routers import auth, users, conversations, messages, upload
 from app.websocket.chat import websocket_chat_endpoint
 
 IMAGES_DIR = Path(__file__).resolve().parent.parent / "images"
+AUDIO_DIR = Path(__file__).resolve().parent.parent / "audio"
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(
     title="Chat App API",
@@ -47,6 +49,7 @@ app.include_router(conversations.router)
 app.include_router(messages.router)
 app.include_router(upload.router)
 app.mount("/images", StaticFiles(directory=str(IMAGES_DIR)), name="images")
+app.mount("/audio", StaticFiles(directory=str(AUDIO_DIR)), name="audio")
 
 
 @app.websocket("/ws/conversations/{conversation_id}")
