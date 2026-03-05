@@ -79,12 +79,15 @@ def send_message_to_user(
         conv_id = conv.id
     content = (body.content or "").strip()
     image_url = (body.image_url or "").strip() or None
+    audio_url = (body.audio_url or "").strip() or None
     if image_url and len(image_url) > 2048:
         image_url = None
-    if not content and not image_url:
+    if audio_url and len(audio_url) > 2048:
+        audio_url = None
+    if not content and not image_url and not audio_url:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Message content or image is required",
+            detail="Message content, image or audio is required",
         )
     content = (content or " ")[:4096]
     message = Message(
@@ -92,6 +95,7 @@ def send_message_to_user(
         sender_id=current_user.id,
         content=content,
         image_url=image_url,
+        audio_url=audio_url,
     )
     db.add(message)
     db.commit()
@@ -104,4 +108,5 @@ def send_message_to_user(
         created_at=message.created_at,
         sender=current_user,
         image_url=message.image_url,
+        audio_url=message.audio_url,
     )

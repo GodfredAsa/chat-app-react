@@ -37,24 +37,71 @@ A real-time chat application with a **FastAPI** backend and a **React** frontend
 
 ---
 
-## Quick Start (After Implementation)
+## Running the Server (API)
 
-1. **API**
+From the project root:
+
+1. **Go to the API directory and create a virtual environment (first time only):**
    ```bash
    cd api
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+   On Windows: `.venv\Scripts\activate`
+
+2. **Install dependencies (first time only):**
+   ```bash
    pip install -r requirements.txt
-   alembic upgrade head
-   uvicorn app.main:app --reload --port 8000
    ```
 
-2. **Client**
+3. **Run database migrations (first time, or after schema changes):**
+   ```bash
+   python -m alembic upgrade head
+   ```
+
+4. **Start the API server:**
+   ```bash
+   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   ```
+
+   - **`--reload`** — Auto-reload on code changes (development).
+   - **`--host 0.0.0.0`** — Listen on all interfaces (optional, for access from other devices).
+   - **`--port 8000`** — Port number (default is 8000).
+
+   The API will be available at **http://localhost:8000**. Interactive docs: **http://localhost:8000/docs**.
+
+---
+
+## Running the Client
+
+From the project root:
+
+1. **Go to the client directory:**
    ```bash
    cd client
+   ```
+
+2. **Install dependencies (first time only):**
+   ```bash
    npm install
+   ```
+
+3. **Start the development server:**
+   ```bash
    npm run dev
    ```
 
-3. Open `http://localhost:5173`, register or log in, create or open a conversation, and chat in real time.
+   The app will be available at **http://localhost:5173**. Ensure the API is running (see above) so the client can connect.
+
+---
+
+## Quick Start (API + Client)
+
+1. In one terminal: run the **API** (see [Running the Server (API)](#running-the-server-api)).
+2. In another terminal: run the **Client** (see [Running the Client](#running-the-client)).
+3. Open **http://localhost:5173**, register or log in, create or open a conversation, and chat in real time.
+
+**Audio calls:** To receive a call, the other user must have the **same conversation open** (same chat screen). Calls are signaled over the conversation WebSocket, so both parties need to be in that chat for the call to connect.
 
 ---
 
@@ -65,9 +112,15 @@ A real-time chat application with a **FastAPI** backend and a **React** frontend
 - **client/FLOW.md** — User flow and data flow (REST + WebSocket) for the client.
 
 
------------------------------------------------------------------
-NAME IS SIMON BUT SAID DESMOND.
-055 781 8433 ==> REGISTERED NAME IS ERNESTINA DEDE YAA DAMESHIE.
-024 588 6796 ==> REGISTERED NAME IS SIMON DONKOH.
-X and FB handle names are quophysymon.
------------------------------------------------------------------
+---------------------------- RUNNING THE SERVER -------------------------------------
+cd api
+python3 -m venv .venv
+source .venv/bin/activate   # On Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+<!-- (First time, or after schema changes) Run migrations -->
+python -m alembic upgrade head 
+<!-- 4. Start the server -->
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+<!-- One-liner (from project root, with venv already active) -->
+cd api && uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+-------------------------------------------------------------------------------------
